@@ -1,0 +1,153 @@
+{
+  "rabbit_version": "3.13.0",
+  "users": [
+    {
+      "name": "synapse",
+      "password_hash": "c3luMU5RBFccQJTUI+JDvE8VCKEXDuWmUjekZ/HNsudzYRjI",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["administrator"]
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "synapse",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "synapse.jobs",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "synapse.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "doc.process",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "synapse.dlx",
+        "x-dead-letter-routing-key": "doc.process.dlq"
+      }
+    },
+    {
+      "name": "doc.process.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 10000,
+        "x-dead-letter-exchange": "synapse.jobs",
+        "x-dead-letter-routing-key": "doc.process"
+      }
+    },
+    {
+      "name": "doc.process.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "eval.run",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "synapse.dlx",
+        "x-dead-letter-routing-key": "eval.run.dlq"
+      }
+    },
+    {
+      "name": "eval.run.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 10000,
+        "x-dead-letter-exchange": "synapse.jobs",
+        "x-dead-letter-routing-key": "eval.run"
+      }
+    },
+    {
+      "name": "eval.run.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "synapse.jobs",
+      "vhost": "/",
+      "destination": "doc.process",
+      "destination_type": "queue",
+      "routing_key": "doc.process",
+      "arguments": {}
+    },
+    {
+      "source": "synapse.jobs",
+      "vhost": "/",
+      "destination": "doc.process.retry",
+      "destination_type": "queue",
+      "routing_key": "doc.process.retry",
+      "arguments": {}
+    },
+    {
+      "source": "synapse.dlx",
+      "vhost": "/",
+      "destination": "doc.process.dlq",
+      "destination_type": "queue",
+      "routing_key": "doc.process.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "synapse.jobs",
+      "vhost": "/",
+      "destination": "eval.run",
+      "destination_type": "queue",
+      "routing_key": "eval.run",
+      "arguments": {}
+    },
+    {
+      "source": "synapse.jobs",
+      "vhost": "/",
+      "destination": "eval.run.retry",
+      "destination_type": "queue",
+      "routing_key": "eval.run.retry",
+      "arguments": {}
+    },
+    {
+      "source": "synapse.dlx",
+      "vhost": "/",
+      "destination": "eval.run.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.run.dlq",
+      "arguments": {}
+    }
+  ]
+}

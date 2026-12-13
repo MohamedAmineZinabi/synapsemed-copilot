@@ -1,0 +1,1 @@
+"""SynapseMed AI Service package."""

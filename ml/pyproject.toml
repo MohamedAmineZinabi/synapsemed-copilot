@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synapsemed-ml"
+version = "0.1.0"
+description = "Shared ML schemas, prompts, PHI scrubber, and evaluation utilities for SynapseMed Copilot"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.9.0",
+]
+
+[tool.setuptools]
+package-dir = { "ml" = "." }
+packages = ["ml"]

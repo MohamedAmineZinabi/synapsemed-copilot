@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  python:
+    name: Python (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Sync workspace dependencies
+        run: uv sync --all-packages --dev
+
+      - name: Ruff lint
+        run: uv run ruff check ml services/ai-service
+
+      - name: Mypy typecheck
+        run: uv run mypy ml services/ai-service
+
+      - name: Pytest
+        run: uv run pytest -v
+
+  go:
+    name: Go (vet, test -race)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/core-go
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: services/core-go/go.sum
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: Go test with race detector
+        run: go test -race -v ./...
+
+  compose:
+    name: Docker Compose validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate core compose configuration
+        run: docker compose --env-file .env.example -f deploy/docker-compose.yml --profile core config -q
