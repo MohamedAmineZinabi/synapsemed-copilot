@@ -87,7 +87,7 @@ services:
       CHROMA_URL: ${CHROMA_URL:-http://chroma:8000}
       LLM_BACKEND: ${LLM_BACKEND:-ollama}
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
-      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b-instruct}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
       LLM_API_KEY: ${LLM_API_KEY:-ollama}
     ports:
       - "${AI_SERVICE_PORT:-8000}:8000"
@@ -147,6 +147,151 @@ services:
       retries: 10
       start_period: 5s
 
+  # ---------------------------------------------------------------------------
+  # MLOps profile: MLflow tracking + Model Registry
+  #   postgres (backend store) + s3/RustFS (artifact store) + mlflow (proxied artifacts)
+  #   Budget: ~1.5 GB steady state (256m + 512m + 768m); init jobs are short-lived.
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["mlops"]
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: ${MLFLOW_DB_USER:-mlflow}
+      POSTGRES_PASSWORD: ${MLFLOW_DB_PASSWORD:-mlflow_dev_password}
+      POSTGRES_DB: ${MLFLOW_DB_NAME:-mlflow}
+    volumes:
+      - mlflow_pg_data:/var/lib/postgresql/data
+    networks:
+      - synapse-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  s3:
+    # S3-compatible artifact store: official RustFS image (upstream MinIO community images
+    # were withdrawn in late 2025 — see docs/adr/0003-minio-artifact-store-image.md).
+    # Pinned by tag + digest. API :9000, web console :9001. Path-style addressing only.
+    image: ${S3_IMAGE:-rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c}
+    profiles: ["mlops"]
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-synapse-s3}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-synapse_s3_dev_password}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: http://localhost:9001
+      RUSTFS_OBS_LOG_DIRECTORY: ""  # log to stdout
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - s3_data:/data
+    networks:
+      - synapse-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  s3-init:
+    image: synapsemed-mlflow:${MLFLOW_VERSION:-3.18.1}
+    build:
+      context: ./mlflow
+      args:
+        MLFLOW_VERSION: ${MLFLOW_VERSION:-3.18.1}
+    profiles: ["mlops"]
+    restart: "no"
+    mem_limit: 128m
+    command: ["python", "/opt/mlflow/init_bucket.py"]
+    healthcheck:
+      disable: true  # one-shot job; don't inherit the server HEALTHCHECK from the image
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://s3:9000
+      MLFLOW_ARTIFACT_BUCKET: ${MLFLOW_ARTIFACT_BUCKET:-mlflow-artifacts}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-synapse-s3}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-synapse_s3_dev_password}
+    depends_on:
+      s3:
+        condition: service_healthy
+    networks:
+      - synapse-net
+
+  mlflow:
+    image: synapsemed-mlflow:${MLFLOW_VERSION:-3.18.1}
+    build:
+      context: ./mlflow
+      args:
+        MLFLOW_VERSION: ${MLFLOW_VERSION:-3.18.1}
+    profiles: ["mlops"]
+    restart: unless-stopped
+    mem_limit: 768m
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      # 1 worker (~380 MB steady state) keeps headroom under the 768m limit on a dev laptop.
+      - --workers=1
+      # Explicit psycopg2 driver: SQLAlchemy 2.1 maps bare postgresql:// to psycopg (v3).
+      - --backend-store-uri=postgresql+psycopg2://${MLFLOW_DB_USER:-mlflow}:${MLFLOW_DB_PASSWORD:-mlflow_dev_password}@postgres:5432/${MLFLOW_DB_NAME:-mlflow}
+      - --serve-artifacts
+      - --artifacts-destination=s3://${MLFLOW_ARTIFACT_BUCKET:-mlflow-artifacts}
+      - --allowed-hosts=mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://s3:9000
+      MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE: path  # RustFS serves path-style S3 only
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-synapse-s3}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-synapse_s3_dev_password}
+      AWS_DEFAULT_REGION: us-east-1
+      # Disable MLflow 3.x's background job executor (GenAI scorers / periodic tasks): unused
+      # here, and its extra processes push the server past its memory budget.
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+      MLFLOW_SERVER_JOB_ENABLE_PERIODIC_TASKS: "false"
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+    networks:
+      - synapse-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mlflow-init:
+    image: synapsemed-mlflow:${MLFLOW_VERSION:-3.18.1}
+    profiles: ["mlops"]
+    restart: "no"
+    mem_limit: 256m
+    command: ["python", "/opt/mlflow/init_experiments.py"]
+    healthcheck:
+      disable: true  # one-shot job; don't inherit the server HEALTHCHECK from the image
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      # Fail fast inside the script's own wait loop instead of MLflow's long client backoff.
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "1"
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "10"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    networks:
+      - synapse-net
+
   # Optional containerized Ollama (disabled by default; host Ollama is preferred on Windows/WSL2)
   ollama:
     image: ollama/ollama:0.5.7
@@ -181,3 +326,5 @@ volumes:
   rabbitmq_data:
   chroma_data:
   ollama_data:
+  mlflow_pg_data:
+  s3_data:

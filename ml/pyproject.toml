@@ -7,10 +7,39 @@ name = "synapsemed-ml"
 version = "0.1.0"
 description = "Shared ML schemas, prompts, PHI scrubber, and evaluation utilities for SynapseMed Copilot"
 requires-python = ">=3.11"
+# Runtime deps kept lean: the ai-service image installs this package without extras.
 dependencies = [
   "pydantic>=2.9.0",
+  "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+# Hugging Face source loaders: pinned-revision file fetch + Parquet reading.
+# (No `datasets`/pandas: lighter, and pandas DLLs are blocked on some locked-down hosts.)
+data = [
+  "huggingface-hub>=0.26.0",
+  "pyarrow>=17.0.0",
+]
+# MLflow client — keep in lockstep with MLFLOW_VERSION in deploy/mlflow/Dockerfile.
+tracking = [
+  "mlflow-skinny==3.18.1",
+  "boto3>=1.35.0",
 ]
 
 [tool.setuptools]
 package-dir = { "ml" = "." }
-packages = ["ml"]
+packages = [
+  "ml",
+  "ml.schemas",
+  "ml.data",
+  "ml.data.sources",
+  "ml.eval",
+  "ml.eval.metrics",
+  "ml.serving",
+  "ml.serving.ollama",
+]
+
+[tool.setuptools.package-data]
+"ml.schemas" = ["*.schema.json"]
+"ml.eval" = ["fixtures/*.jsonl"]
+"ml.serving.ollama" = ["*.tmpl"]

@@ -14,6 +14,16 @@ dev = [
   "mypy>=1.12.0",
   "types-PyYAML>=6.0.12",
 ]
+# Offline ML tooling for the host / CI (HF loaders + MLflow client); not shipped in images.
+ml = [
+  "synapsemed-ml[data,tracking]",
+]
+
+[tool.uv]
+default-groups = ["dev", "ml"]
+
+[tool.uv.sources]
+synapsemed-ml = { workspace = true }
 
 [tool.uv.workspace]
 members = [

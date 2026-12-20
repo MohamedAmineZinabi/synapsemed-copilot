@@ -1,0 +1,121 @@
+{
+  "$defs": {
+    "Medication": {
+      "additionalProperties": false,
+      "description": "A medication mentioned in the note, with its administration details.",
+      "properties": {
+        "dose": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dose with unit, e.g. '500 mg'. Null if not stated.",
+          "title": "Dose"
+        },
+        "frequency": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Frequency, e.g. 'twice daily'. Null if not stated.",
+          "title": "Frequency"
+        },
+        "name": {
+          "description": "Drug name as written (generic or brand).",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Route, e.g. 'oral', 'IV'. Null if not stated.",
+          "title": "Route"
+        }
+      },
+      "required": [
+        "name",
+        "dose",
+        "route",
+        "frequency"
+      ],
+      "title": "Medication",
+      "type": "object"
+    }
+  },
+  "$id": "https://synapsemed.local/schemas/clinical_extraction/1.0.0.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structured clinical entities extracted from a single clinical note.",
+  "properties": {
+    "diagnoses": {
+      "description": "Confirmed or working diagnoses.",
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Diagnoses",
+      "type": "array"
+    },
+    "medications": {
+      "description": "Medications with dose, route and frequency.",
+      "items": {
+        "$ref": "#/$defs/Medication"
+      },
+      "maxItems": 50,
+      "title": "Medications",
+      "type": "array"
+    },
+    "red_flags": {
+      "description": "Findings that need urgent clinical attention (e.g. chest pain with dyspnoea).",
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Red Flags",
+      "type": "array"
+    },
+    "symptoms": {
+      "description": "Patient-reported or observed symptoms.",
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Symptoms",
+      "type": "array"
+    }
+  },
+  "required": [
+    "symptoms",
+    "diagnoses",
+    "medications",
+    "red_flags"
+  ],
+  "title": "ClinicalExtraction",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}
