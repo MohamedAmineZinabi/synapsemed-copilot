@@ -30,7 +30,12 @@ jobs:
       - name: Mypy typecheck
         run: uv run mypy ml services/ai-service
 
-      - name: Pytest
+      - name: Schema in sync with Pydantic model
+        run: uv run python -m ml.schemas.clinical_extraction --check
+
+      - name: Pytest (offline — loaders and runner use fixtures/mocks)
+        env:
+          HF_HUB_OFFLINE: "1"
         run: uv run pytest -v
 
   go:
@@ -62,5 +67,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate core compose configuration
-        run: docker compose --env-file .env.example -f deploy/docker-compose.yml --profile core config -q
+      - name: Validate core + mlops compose configuration
+        run: docker compose --env-file .env.example -f deploy/docker-compose.yml --profile core --profile mlops config -q
+
+      - name: Build MLflow image
+        run: docker build -t synapsemed-mlflow:ci deploy/mlflow

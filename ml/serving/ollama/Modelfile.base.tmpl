@@ -1,0 +1,18 @@
+# SynapseMed — reproducible BASE model profile for Ollama (CPU serving).
+# Rendered by `python -m ml.serving.ollama.render` → Modelfile, then:
+#   ollama create synapsemed-base:${TAG} -f <rendered Modelfile>
+# FROM points at an already-installed tag (e.g. qwen2.5:3b), so no weights are re-downloaded.
+# The chat TEMPLATE is inherited from the source model.
+
+FROM ${BASE_MODEL}
+
+# Deterministic decoding (greedy) so base-vs-fine-tuned comparisons are reproducible.
+PARAMETER temperature 0
+PARAMETER top_k 1
+PARAMETER top_p 1
+PARAMETER seed ${SEED}
+PARAMETER repeat_penalty 1
+
+# Context sized for a ~6k-char clinical note + system prompt + 1k-token JSON output.
+PARAMETER num_ctx ${NUM_CTX}
+PARAMETER num_predict ${NUM_PREDICT}

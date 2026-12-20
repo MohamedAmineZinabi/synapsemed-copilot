@@ -19,6 +19,7 @@ htmlcov/
 ml/data/artifacts/*
 !ml/data/artifacts/manifest.json
 mlruns/
+ml/eval/artifacts/
 *.gguf
 *.safetensors
 *.bin

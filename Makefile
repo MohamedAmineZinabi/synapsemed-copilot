@@ -3,21 +3,39 @@
 # commands directly from Windows PowerShell.
 
 COMPOSE := docker compose --env-file .env -f deploy/docker-compose.yml
-PROFILE ?= core
+PROFILES ?= core mlops
+PROFILE_FLAGS := $(foreach p,$(PROFILES),--profile $(p))
+BASE_MODEL ?= ollama:qwen2.5:3b
 
-.PHONY: up down logs lint test clean
+.PHONY: up down logs ps config lint test clean schema baseline
 
-## Start core services and wait until healthy
+## Start core + mlops services and wait until healthy
 up:
-	$(COMPOSE) --profile $(PROFILE) up -d --build --wait
+	$(COMPOSE) $(PROFILE_FLAGS) up -d --build --wait
 
 ## Stop and remove containers
 down:
-	$(COMPOSE) --profile $(PROFILE) down
+	$(COMPOSE) $(PROFILE_FLAGS) down
 
 ## Follow logs for active services
 logs:
-	$(COMPOSE) --profile $(PROFILE) logs -f
+	$(COMPOSE) $(PROFILE_FLAGS) logs -f
+
+## Show container status
+ps:
+	$(COMPOSE) $(PROFILE_FLAGS) ps -a
+
+## Validate compose configuration
+config:
+	docker compose --env-file .env.example -f deploy/docker-compose.yml $(PROFILE_FLAGS) config -q
+
+## Regenerate the committed ClinicalExtraction JSON Schema
+schema:
+	uv run python -m ml.schemas.clinical_extraction --write
+
+## Day 2 smoke baseline: untrained base model, 20 real notes, logged to MLflow
+baseline:
+	uv run python -m ml.eval.predict --model $(BASE_MODEL) --task extraction --limit 20 --log-mlflow
 
 ## Run Python (ruff + mypy) and Go (go vet) linters
 lint:
@@ -32,5 +50,5 @@ test:
 
 ## Stop services, remove volumes, and clean local caches
 clean:
-	$(COMPOSE) --profile $(PROFILE) down -v --remove-orphans
+	$(COMPOSE) $(PROFILE_FLAGS) down -v --remove-orphans
 	rm -rf .pytest_cache .mypy_cache .ruff_cache
