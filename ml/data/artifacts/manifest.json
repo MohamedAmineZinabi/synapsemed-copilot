@@ -1,0 +1,641 @@
+{
+  "audits": {
+    "extraction_targets_checked": 3467,
+    "extraction_targets_invalid": 0,
+    "leakage": {
+      "golden_outside_test": 0,
+      "train_vs_golden": {
+        "exact": 0,
+        "near": 0
+      },
+      "train_vs_test": {
+        "exact": 0,
+        "near": 0
+      },
+      "train_vs_val": {
+        "exact": 0,
+        "near": 0
+      },
+      "val_vs_test": {
+        "exact": 0,
+        "near": 0
+      }
+    }
+  },
+  "code": {
+    "git_sha": "d508c3c-dirty"
+  },
+  "config": {
+    "path": "ml/configs/data.yaml",
+    "sha256": "ebed67b25ecf0ce5bb69d61a001cef242b990d1c826b8a80e240a55ece6e927e"
+  },
+  "counts": {
+    "drop_rate": 0.1981,
+    "dropped": 2080,
+    "raw_records": 10499,
+    "splits": {
+      "test": {
+        "by_source": {
+          "augmented_notes": 143,
+          "medical_meadow_flashcards": 24,
+          "medical_meadow_wikidoc": 38,
+          "pubmedqa_artificial": 32,
+          "pubmedqa_labeled": 68,
+          "soap_dialogue": 124
+        },
+        "by_task": {
+          "extraction": 143,
+          "instruction_mix": 62,
+          "qa": 100,
+          "soap": 124
+        },
+        "total": 429
+      },
+      "train": {
+        "by_source": {
+          "augmented_notes": 3047,
+          "medical_meadow_flashcards": 425,
+          "medical_meadow_wikidoc": 709,
+          "pubmedqa_artificial": 539,
+          "pubmedqa_labeled": 889,
+          "soap_dialogue": 1955
+        },
+        "by_task": {
+          "extraction": 3047,
+          "instruction_mix": 1134,
+          "qa": 1428,
+          "soap": 1955
+        },
+        "total": 7564
+      },
+      "val": {
+        "by_source": {
+          "augmented_notes": 157,
+          "medical_meadow_flashcards": 31,
+          "medical_meadow_wikidoc": 45,
+          "pubmedqa_artificial": 29,
+          "pubmedqa_labeled": 43,
+          "soap_dialogue": 121
+        },
+        "by_task": {
+          "extraction": 157,
+          "instruction_mix": 76,
+          "qa": 72,
+          "soap": 121
+        },
+        "total": 426
+      }
+    }
+  },
+  "dataset": {
+    "name": "synapsemed-clinical-sft",
+    "version": "1.0.0"
+  },
+  "dedupe": {
+    "exact_removed": 971,
+    "near_removed": 2,
+    "params": {
+      "bands": 16,
+      "jaccard_threshold": 0.85,
+      "num_perm": 128,
+      "seed": 42,
+      "shingle_size": 3
+    }
+  },
+  "files": [
+    {
+      "bytes": 1644273,
+      "path": "ml/data/artifacts/test.jsonl",
+      "records": 429,
+      "sha256": "11f1489bfdb6afc70eedb39584e175c5a5c68edba6ec1d7a20c8cd66b6548569"
+    },
+    {
+      "bytes": 3287,
+      "path": "ml/data/artifacts/token_length_histogram.json",
+      "records": 158,
+      "sha256": "4b8cbfd32e17d0cae4babb7bdd7ddd3a504096b61347fbe84f3f474827f649b2"
+    },
+    {
+      "bytes": 28553807,
+      "path": "ml/data/artifacts/train.jsonl",
+      "records": 7564,
+      "sha256": "ab982dadc14e81e8fd4134d3903e04fd16aa59a451a22dc23829731ee8eaa377"
+    },
+    {
+      "bytes": 1588416,
+      "path": "ml/data/artifacts/val.jsonl",
+      "records": 426,
+      "sha256": "4584d86d6e10765d088e65611e6f35c9cd60a2506e0ee0a856973f4744ac90db"
+    },
+    {
+      "bytes": 463894,
+      "path": "ml/eval/golden/extraction.jsonl",
+      "records": 120,
+      "sha256": "f551512b6ef9bfff601d9d83f22a06295b44f643d8ebfdc17aaa01d2104a190b"
+    },
+    {
+      "bytes": 296136,
+      "path": "ml/eval/golden/qa.jsonl",
+      "records": 80,
+      "sha256": "30f3439f2ea842d7136252e4934ce99660f609ee3538d223f6343ef02762c614"
+    },
+    {
+      "bytes": 552988,
+      "path": "ml/eval/golden/soap.jsonl",
+      "records": 100,
+      "sha256": "e628086c4b5e66f288bddddc690023a07bb12ad343b78951488de7f7e07cce64"
+    }
+  ],
+  "filters": {
+    "histogram_edges": [
+      0,
+      128,
+      256,
+      512,
+      768,
+      1024,
+      1536,
+      2048
+    ],
+    "max_tokens": 2048,
+    "min_tokens": 48
+  },
+  "golden": {
+    "prefer_sources": {
+      "qa": [
+        "pubmedqa_labeled"
+      ]
+    },
+    "seed": 42,
+    "sizes": {
+      "extraction": 120,
+      "qa": 80,
+      "soap": 100
+    },
+    "source_split": "test"
+  },
+  "manifest_version": 1,
+  "mix": {
+    "capped_out": 0,
+    "max_share": 0.2,
+    "target_train_size": {
+      "max": 8000,
+      "min": 6000
+    },
+    "task": "instruction_mix",
+    "train_count": 1134,
+    "train_share": 0.1499,
+    "train_size_within_target": true,
+    "train_total": 7564
+  },
+  "phi": {
+    "scrubber": "none"
+  },
+  "prompts": {
+    "extraction": {
+      "sha256": "946bd540c315c38334808df17632a67b53b31d91bf8277627d7cdfd06139ff67",
+      "version": "extraction-v1"
+    },
+    "instruction_mix": {
+      "sha256": "f6b311c4fc1765b30e9c01aab7c8198eb138d7d5fbaa998984d5f66b0650be55",
+      "version": "general-v1"
+    },
+    "qa": {
+      "sha256": "62fe85eb70ae80abc4ee9a3e433d9a533022472c5a51f5387878336ff942f69b",
+      "version": "qa-v1"
+    },
+    "soap": {
+      "sha256": "b0cf24fbdf089e39531cdb99f4682bb1adea416617f84108e80ce1870d3b3046",
+      "version": "soap-v1"
+    }
+  },
+  "schema": {
+    "name": "ClinicalExtraction",
+    "sha256": "aebea51cabc3f6458367c80d4030102cafd177ad84eea82769bc5a9e3969522f",
+    "version": "1.0.0"
+  },
+  "sources": {
+    "augmented_notes": {
+      "drops": {
+        "exact_duplicate": 949,
+        "extraction_empty_target": 16,
+        "near_duplicate": 1,
+        "summary_unparsable": 1087
+      },
+      "hf_config": null,
+      "hf_repo": "AGBonnet/augmented-clinical-notes",
+      "homepage": "https://huggingface.co/datasets/AGBonnet/augmented-clinical-notes",
+      "kept": 3347,
+      "licence": "MIT (dataset card); notes derived from PMC-Patients case reports",
+      "limit": 5400,
+      "loader": "augmented_notes",
+      "options": {},
+      "raw_records": 5400,
+      "raw_sha256": "4016041b84a2c47d4abd998d70d4081ed4d459338dcfedd311ab7d35b4460a24",
+      "revision": "c1cb55e3fb2a08bef749c0de59500ef97ca582b6",
+      "split": "train",
+      "task": "extraction"
+    },
+    "medical_meadow_flashcards": {
+      "drops": {
+        "exact_duplicate": 19,
+        "near_duplicate": 1
+      },
+      "hf_config": null,
+      "hf_repo": "medalpaca/medical_meadow_medical_flashcards",
+      "homepage": "https://github.com/kbressem/medAlpaca",
+      "kept": 480,
+      "licence": "CC (card states 'cc'; WikiDoc content CC BY-SA 3.0) — attribution required",
+      "limit": 500,
+      "loader": "medical_meadow",
+      "options": {
+        "subset": "flashcards"
+      },
+      "raw_records": 500,
+      "raw_sha256": "8aaef950e973d03cf7d834fdbab3160f360728d4d425786a75e6a1258294ced4",
+      "revision": "7597b32036d67c731cb91bae4f49717fcfe5d5f0",
+      "split": "train",
+      "task": "instruction_mix"
+    },
+    "medical_meadow_wikidoc": {
+      "drops": {
+        "exact_duplicate": 3,
+        "too_long": 4
+      },
+      "hf_config": null,
+      "hf_repo": "medalpaca/medical_meadow_wikidoc",
+      "homepage": "https://github.com/kbressem/medAlpaca",
+      "kept": 792,
+      "licence": "CC (card states 'cc'; WikiDoc content CC BY-SA 3.0) — attribution required",
+      "limit": 800,
+      "loader": "medical_meadow",
+      "options": {
+        "subset": "wikidoc"
+      },
+      "raw_records": 799,
+      "raw_sha256": "9d4877527a03a39b6334aa21b8cc0222828cc98b2c3a0a0b43b5bf99d805b034",
+      "revision": "976bce16fd66f55e6828422b71249a7405a11aa4",
+      "split": "train",
+      "task": "instruction_mix"
+    },
+    "pubmedqa_artificial": {
+      "drops": {},
+      "hf_config": "pqa_artificial",
+      "hf_repo": "qiaojin/PubMedQA",
+      "homepage": "https://pubmedqa.github.io/",
+      "kept": 600,
+      "licence": "MIT",
+      "limit": 600,
+      "loader": "pubmedqa",
+      "options": {
+        "config": "pqa_artificial"
+      },
+      "raw_records": 600,
+      "raw_sha256": "856a132136842b2f4278f3fca1ec21858b0917b8228b7bfeaa387ab7e4b573c1",
+      "revision": "9001f2853fb87cab8d220904e0de81ac6973b318",
+      "split": "train",
+      "task": "qa"
+    },
+    "pubmedqa_labeled": {
+      "drops": {},
+      "hf_config": "pqa_labeled",
+      "hf_repo": "qiaojin/PubMedQA",
+      "homepage": "https://pubmedqa.github.io/",
+      "kept": 1000,
+      "licence": "MIT",
+      "limit": null,
+      "loader": "pubmedqa",
+      "options": {
+        "config": "pqa_labeled"
+      },
+      "raw_records": 1000,
+      "raw_sha256": "f6a503d8ade699595f6b23553431d67c6d3877128510b2493832cf8a208caf62",
+      "revision": "9001f2853fb87cab8d220904e0de81ac6973b318",
+      "split": "train",
+      "task": "qa"
+    },
+    "soap_dialogue": {
+      "drops": {},
+      "hf_config": null,
+      "hf_repo": "omi-health/medical-dialogue-to-soap-summary",
+      "homepage": "https://huggingface.co/datasets/omi-health/medical-dialogue-to-soap-summary",
+      "kept": 2200,
+      "licence": "No SPDX licence on card; card permits use 'for any purpose' subject to permission from the NoteChat authors for further use — portfolio/research use only",
+      "limit": 2200,
+      "loader": "soap_dialogue",
+      "options": {
+        "split": "train"
+      },
+      "raw_records": 2200,
+      "raw_sha256": "6e3359d4818c28302d74a1590a89a3dc5474945a620367bdcdf1f9c7784c0eac",
+      "revision": "9d5d62558de21193e9ba4a7500f42edfe94027c3",
+      "split": "train",
+      "task": "soap"
+    }
+  },
+  "split": {
+    "method": "sha256(f'{source_id}:{seed}') % 100",
+    "seed": 42,
+    "train_lt": 90,
+    "val_lt": 95
+  },
+  "token_lengths": {
+    "test": {
+      "_all": {
+        "count": 429,
+        "histogram": {
+          "00000-00128": 25,
+          "00128-00256": 28,
+          "00256-00512": 73,
+          "00512-00768": 161,
+          "00768-01024": 47,
+          "01024-01536": 95,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1497,
+        "mean": 698.92,
+        "min": 67,
+        "p50": 688,
+        "p95": 1229,
+        "total": 299836
+      },
+      "extraction": {
+        "count": 143,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 0,
+          "00512-00768": 129,
+          "00768-01024": 14,
+          "01024-01536": 0,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 895,
+        "mean": 709.55,
+        "min": 628,
+        "p50": 704,
+        "p95": 802,
+        "total": 101466
+      },
+      "instruction_mix": {
+        "count": 62,
+        "histogram": {
+          "00000-00128": 25,
+          "00128-00256": 27,
+          "00256-00512": 6,
+          "00512-00768": 1,
+          "00768-01024": 2,
+          "01024-01536": 1,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1497,
+        "mean": 215.29,
+        "min": 67,
+        "p50": 147,
+        "p95": 745,
+        "total": 13348
+      },
+      "qa": {
+        "count": 100,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 1,
+          "00256-00512": 67,
+          "00512-00768": 31,
+          "00768-01024": 1,
+          "01024-01536": 0,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 928,
+        "mean": 469.84,
+        "min": 225,
+        "p50": 471,
+        "p95": 626,
+        "total": 46984
+      },
+      "soap": {
+        "count": 124,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 0,
+          "00512-00768": 0,
+          "00768-01024": 30,
+          "01024-01536": 94,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1374,
+        "mean": 1113.21,
+        "min": 811,
+        "p50": 1116,
+        "p95": 1333,
+        "total": 138038
+      }
+    },
+    "train": {
+      "_all": {
+        "count": 7564,
+        "histogram": {
+          "00000-00128": 483,
+          "00128-00256": 487,
+          "00256-00512": 911,
+          "00512-00768": 3358,
+          "00768-01024": 796,
+          "01024-01536": 1525,
+          "01536-02048": 4,
+          ">=02048": 0
+        },
+        "max": 1769,
+        "mean": 697.52,
+        "min": 58,
+        "p50": 697,
+        "p95": 1222,
+        "total": 5276057
+      },
+      "extraction": {
+        "count": 3047,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 0,
+          "00512-00768": 2707,
+          "00768-01024": 340,
+          "01024-01536": 0,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 970,
+        "mean": 712.23,
+        "min": 613,
+        "p50": 705,
+        "p95": 797,
+        "total": 2170157
+      },
+      "instruction_mix": {
+        "count": 1134,
+        "histogram": {
+          "00000-00128": 483,
+          "00128-00256": 479,
+          "00256-00512": 103,
+          "00512-00768": 34,
+          "00768-01024": 12,
+          "01024-01536": 19,
+          "01536-02048": 4,
+          ">=02048": 0
+        },
+        "max": 1769,
+        "mean": 203.35,
+        "min": 58,
+        "p50": 143,
+        "p95": 573,
+        "total": 230600
+      },
+      "qa": {
+        "count": 1428,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 8,
+          "00256-00512": 808,
+          "00512-00768": 591,
+          "00768-01024": 20,
+          "01024-01536": 1,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1125,
+        "mean": 498.28,
+        "min": 156,
+        "p50": 492,
+        "p95": 672,
+        "total": 711550
+      },
+      "soap": {
+        "count": 1955,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 0,
+          "00512-00768": 26,
+          "00768-01024": 424,
+          "01024-01536": 1505,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1496,
+        "mean": 1106.78,
+        "min": 623,
+        "p50": 1119,
+        "p95": 1308,
+        "total": 2163750
+      }
+    },
+    "val": {
+      "_all": {
+        "count": 426,
+        "histogram": {
+          "00000-00128": 37,
+          "00128-00256": 28,
+          "00256-00512": 53,
+          "00512-00768": 172,
+          "00768-01024": 39,
+          "01024-01536": 97,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1422,
+        "mean": 692.16,
+        "min": 60,
+        "p50": 704,
+        "p95": 1215,
+        "total": 294862
+      },
+      "extraction": {
+        "count": 157,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 0,
+          "00512-00768": 142,
+          "00768-01024": 15,
+          "01024-01536": 0,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 875,
+        "mean": 713.42,
+        "min": 621,
+        "p50": 710,
+        "p95": 793,
+        "total": 112007
+      },
+      "instruction_mix": {
+        "count": 76,
+        "histogram": {
+          "00000-00128": 37,
+          "00128-00256": 28,
+          "00256-00512": 9,
+          "00512-00768": 2,
+          "00768-01024": 0,
+          "01024-01536": 0,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 767,
+        "mean": 164.88,
+        "min": 60,
+        "p50": 129,
+        "p95": 379,
+        "total": 12531
+      },
+      "qa": {
+        "count": 72,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 44,
+          "00512-00768": 27,
+          "00768-01024": 1,
+          "01024-01536": 0,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 772,
+        "mean": 499.83,
+        "min": 310,
+        "p50": 491,
+        "p95": 715,
+        "total": 35988
+      },
+      "soap": {
+        "count": 121,
+        "histogram": {
+          "00000-00128": 0,
+          "00128-00256": 0,
+          "00256-00512": 0,
+          "00512-00768": 1,
+          "00768-01024": 23,
+          "01024-01536": 97,
+          "01536-02048": 0,
+          ">=02048": 0
+        },
+        "max": 1422,
+        "mean": 1110.21,
+        "min": 745,
+        "p50": 1120,
+        "p95": 1290,
+        "total": 134336
+      }
+    }
+  },
+  "tokenizer": {
+    "name": "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "overhead_per_example": 3,
+    "overhead_per_message": 5,
+    "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+  }
+}

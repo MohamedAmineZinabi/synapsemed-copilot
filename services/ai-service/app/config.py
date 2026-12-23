@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Data plane
-    mongo_uri: str = "mongodb://synapse:synapse_dev_password@mongo:27017/synapsemed?authSource=admin"
+    mongo_uri: str = (
+        "mongodb://synapse:synapse_dev_password@mongo:27017/synapsemed?authSource=admin"
+    )
     mongo_db: str = "synapsemed"
     rabbitmq_url: str = "amqp://synapse:synapse_dev_password@rabbitmq:5672/%2F"
     chroma_url: str = "http://chroma:8000"

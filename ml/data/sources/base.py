@@ -77,25 +77,80 @@ def data_file_for(info: SourceInfo) -> str:
     return info.data_file.format(split=info.split, config=info.hf_config or "default")
 
 
-def _stream_jsonl(info: SourceInfo, filename: str, limit: int) -> Iterator[Mapping[str, Any]]:
-    """Read only the first `limit` lines of a remote JSONL file (no full download)."""
+def _stream_jsonl(
+    info: SourceInfo, filename: str, limit: int, max_retries: int = 5
+) -> Iterator[Mapping[str, Any]]:
+    """Read only the first `limit` lines of a remote JSONL file (no full download).
+
+    Resilient to dropped connections: on a transport error it reconnects with an HTTP Range
+    request starting at the first byte not yet consumed, so no row is skipped or repeated.
+    """
+    import time
+
     import httpx
     from huggingface_hub import hf_hub_url
     from huggingface_hub.utils import build_hf_headers
 
     url = hf_hub_url(info.hf_repo, filename, repo_type="dataset", revision=info.revision)
-    with httpx.stream(
-        "GET", url, headers=build_hf_headers(), follow_redirects=True, timeout=60.0
-    ) as response:
-        response.raise_for_status()
-        count = 0
-        for line in response.iter_lines():
-            if not line.strip():
-                continue
-            yield json.loads(line)
-            count += 1
-            if count >= limit:
+    offset = 0  # bytes of complete lines already consumed
+    count = 0
+    attempt = 0
+    buffer = b""
+    while True:
+        headers = build_hf_headers()
+        if offset:
+            headers["Range"] = f"bytes={offset}-"
+        try:
+            with httpx.stream(
+                "GET", url, headers=headers, follow_redirects=True, timeout=60.0
+            ) as response:
+                response.raise_for_status()
+                if offset and response.status_code != 206:
+                    raise RuntimeError("server ignored Range request; cannot resume safely")
+                buffer = b""
+                for chunk in response.iter_bytes():
+                    buffer += chunk
+                    while b"\n" in buffer:
+                        line, buffer = buffer.split(b"\n", 1)
+                        offset += len(line) + 1
+                        if not line.strip():
+                            continue
+                        yield json.loads(line)
+                        count += 1
+                        if count >= limit:
+                            return
+                if buffer.strip():  # last line without trailing newline
+                    yield json.loads(buffer)
                 return
+        except (httpx.TransportError, httpx.RemoteProtocolError) as exc:
+            attempt += 1
+            if attempt > max_retries:
+                raise
+            logger.warning(
+                "%s: stream interrupted at row %d (%s); retry %d/%d",
+                info.name,
+                count,
+                exc,
+                attempt,
+                max_retries,
+            )
+            time.sleep(min(2**attempt, 30))
+
+
+def _stream_parquet(info: SourceInfo, filename: str, limit: int) -> Iterator[Mapping[str, Any]]:
+    """Read only the leading row groups of a remote Parquet file via HTTP range requests."""
+    import pyarrow.parquet as pq
+    from huggingface_hub import HfFileSystem
+
+    path = f"datasets/{info.hf_repo}@{info.revision}/{filename}"
+    with HfFileSystem().open(path, "rb", block_size=4 * 1024 * 1024) as fh:
+        count = 0
+        for batch in pq.ParquetFile(fh).iter_batches(batch_size=min(limit, 1000)):
+            for row in batch.to_pylist():
+                yield row
+                count += 1
+                if count >= limit:
+                    return
 
 
 def _iter_local_file(path: Path, file_format: str) -> Iterator[Mapping[str, Any]]:
@@ -127,6 +182,9 @@ def hf_fetch_rows(info: SourceInfo, limit: int | None) -> Iterator[Mapping[str, 
     filename = data_file_for(info)
     if info.file_format == "jsonl" and limit is not None:
         yield from _stream_jsonl(info, filename, limit)
+        return
+    if info.file_format == "parquet" and limit is not None:
+        yield from _stream_parquet(info, filename, limit)
         return
 
     from huggingface_hub import hf_hub_download
@@ -172,9 +230,11 @@ def load_source(
     meta_path = path.with_suffix(".meta.json")
 
     if path.exists() and not refresh:
+        # Split on "\n" only: str.splitlines() also breaks on U+2028/U+0085/etc., which occur
+        # unescaped inside records (to_json keeps UTF-8) and would corrupt the JSONL framing.
         cached = [
             SourceRecord.from_json(line)
-            for line in path.read_text(encoding="utf-8").splitlines()
+            for line in path.read_text(encoding="utf-8").split("\n")
             if line.strip()
         ]
         logger.info("Loaded %d %s records from cache %s", len(cached), info.name, path)

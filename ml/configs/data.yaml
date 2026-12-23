@@ -1,0 +1,95 @@
+# SynapseMed Copilot — dataset curation config (Day 3, dataset v1).
+# Consumed by: python -m ml.data.pipeline --config ml/configs/data.yaml [--log-mlflow]
+# Any change here changes `config_sha256` in the manifest (and therefore the dataset version).
+
+version: 1
+dataset_name: synapsemed-clinical-sft
+dataset_version: "1.0.0"
+
+# Token lengths are measured with the TARGET model's tokenizer (Qwen2.5, pinned revision) on the
+# full ChatML example: sum(content tokens) + per-message template overhead.
+tokenizer:
+  repo: Qwen/Qwen2.5-3B-Instruct
+  revision: aa8e72537993ba99e69dfaafa59ed015b17504d1
+  file: tokenizer.json
+  overhead_per_message: 5   # <|im_start|>role\n ... <|im_end|>\n
+  overhead_per_example: 3   # generation prompt
+
+filters:
+  min_tokens: 48
+  max_tokens: 2048
+  histogram_edges: [0, 128, 256, 512, 768, 1024, 1536, 2048]
+
+dedupe:
+  shingle_size: 3           # word 3-grams (short QA items still get several shingles)
+  num_perm: 128
+  bands: 16                 # 16 x 8 rows -> LSH candidate threshold ~0.71, recall@0.85 ~99%
+  jaccard_threshold: 0.85   # candidates are CONFIRMED with exact Jaccard (deterministic)
+  seed: 42
+
+split:
+  seed: 42
+  train_lt: 90              # bucket < 90  -> train
+  val_lt: 95                # bucket < 95  -> val, else test
+
+mix:
+  instruction_mix_task: instruction_mix
+  instruction_mix_max_share: 0.20   # medical_meadow <= 20% of the train mix
+  target_train_size: {min: 6000, max: 8000}
+
+phi:
+  scrubber: none            # Day 4 registers "presidio" in ml.data.pipeline.SCRUBBERS
+
+golden:
+  output_dir: ml/eval/golden
+  seed: 42
+  sizes: {soap: 100, extraction: 120, qa: 80}
+  prefer_sources:
+    qa: [pubmedqa_labeled]  # expert-labelled PubMedQA first, artificial only to top up
+
+outputs:
+  artifacts_dir: ml/data/artifacts
+
+# Sample sizes (`limit` = first N rows at the pinned revision) are tuned so the v1 train split
+# lands in ~6k-8k examples after cleaning, dedupe, length filtering and the mix cap.
+sources:
+  - key: soap_dialogue
+    loader: soap_dialogue
+    task: soap
+    revision: 9d5d62558de21193e9ba4a7500f42edfe94027c3
+    limit: 2200
+    options: {split: train}
+
+  - key: augmented_notes
+    loader: augmented_notes
+    task: extraction
+    revision: c1cb55e3fb2a08bef749c0de59500ef97ca582b6
+    limit: 5400
+
+  - key: pubmedqa_labeled
+    loader: pubmedqa
+    task: qa
+    revision: 9001f2853fb87cab8d220904e0de81ac6973b318
+    limit: null              # all 1,000 expert-labelled items
+    options: {config: pqa_labeled}
+
+  - key: pubmedqa_artificial
+    loader: pubmedqa
+    task: qa
+    revision: 9001f2853fb87cab8d220904e0de81ac6973b318
+    limit: 600
+    options: {config: pqa_artificial}
+
+  - key: medical_meadow_wikidoc
+    loader: medical_meadow
+    task: instruction_mix
+    revision: 976bce16fd66f55e6828422b71249a7405a11aa4
+    limit: 800
+    options: {subset: wikidoc}
+
+  - key: medical_meadow_flashcards
+    loader: medical_meadow
+    task: instruction_mix
+    revision: 7597b32036d67c731cb91bae4f49717fcfe5d5f0
+    limit: 500
+    options: {subset: flashcards}

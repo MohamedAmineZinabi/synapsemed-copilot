@@ -17,8 +17,12 @@ dependencies = [
 # Hugging Face source loaders: pinned-revision file fetch + Parquet reading.
 # (No `datasets`/pandas: lighter, and pandas DLLs are blocked on some locked-down hosts.)
 data = [
+  "ftfy>=6.2",
   "huggingface-hub>=0.26.0",
+  "numpy>=2.0",
   "pyarrow>=17.0.0",
+  "pyyaml>=6.0",
+  "tokenizers>=0.21,<0.23",
 ]
 # MLflow client — keep in lockstep with MLFLOW_VERSION in deploy/mlflow/Dockerfile.
 tracking = [
@@ -40,6 +44,7 @@ packages = [
 ]
 
 [tool.setuptools.package-data]
+"ml" = ["configs/*.yaml"]
 "ml.schemas" = ["*.schema.json"]
-"ml.eval" = ["fixtures/*.jsonl"]
+"ml.eval" = ["fixtures/*.jsonl", "golden/*.jsonl"]
 "ml.serving.ollama" = ["*.tmpl"]
