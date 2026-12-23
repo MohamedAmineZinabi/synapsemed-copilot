@@ -1,0 +1,4 @@
+# Hash-tracked data files: their SHA-256 is recorded in the dataset manifest, so line endings
+# must stay LF on every platform (core.autocrlf would otherwise change the bytes on Windows).
+ml/eval/golden/*.jsonl text eol=lf
+ml/data/artifacts/manifest.json text eol=lf

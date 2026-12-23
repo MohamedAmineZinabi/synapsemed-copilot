@@ -7,7 +7,9 @@ PROFILES ?= core mlops
 PROFILE_FLAGS := $(foreach p,$(PROFILES),--profile $(p))
 BASE_MODEL ?= ollama:qwen2.5:3b
 
-.PHONY: up down logs ps config lint test clean schema baseline
+DATA_CONFIG ?= ml/configs/data.yaml
+
+.PHONY: up down logs ps config lint test clean schema baseline data data-clean
 
 ## Start core + mlops services and wait until healthy
 up:
@@ -36,6 +38,15 @@ schema:
 ## Day 2 smoke baseline: untrained base model, 20 real notes, logged to MLflow
 baseline:
 	uv run python -m ml.eval.predict --model $(BASE_MODEL) --task extraction --limit 20 --log-mlflow
+
+## Day 3 dataset: fetch -> clean/dedupe -> format -> split -> golden -> manifest (+ MLflow)
+data:
+	uv run python -m ml.data.pipeline --config $(DATA_CONFIG) --log-mlflow
+
+## Remove generated splits/manifest outputs (keeps the raw source cache and frozen golden set)
+data-clean:
+	rm -f ml/data/artifacts/train.jsonl ml/data/artifacts/val.jsonl ml/data/artifacts/test.jsonl
+	rm -f ml/data/artifacts/manifest.json ml/data/artifacts/token_length_histogram.json
 
 ## Run Python (ruff + mypy) and Go (go vet) linters
 lint:
